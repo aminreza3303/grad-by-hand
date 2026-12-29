@@ -58,4 +58,6 @@ Seed 7 and full-batch gradient descent at learning rate 0.5 reduce mean binary c
 
 To compare initializations, call `train(seed=8, rate=0.5, steps=200)` from `gradlab`. Compare the final loss with the default run. The unit tests check all 17 parameter derivatives against central finite differences.
 
-[MIT license](LICENSE)
+The Python replay test retrains the network and checks every saved state. The browser test moves the first weight by +3, measures the change in loss, and checks that resetting the slider restores the predictions.
+
+[Test runs](https://github.com/aminreza3303/grad-by-hand/actions/workflows/ci.yml) · [MIT license](LICENSE)

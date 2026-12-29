@@ -83,6 +83,24 @@ class XorTests(unittest.TestCase):
         for p, target in zip(frames[-1]["pred"], TARGETS):
             self.assertLess(abs(p - target), 0.05)
 
+    def test_published_replay_matches_default_training(self):
+        path = Path(__file__).resolve().parents[1] / "docs" / "run.json"
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        fresh = train()
+        self.assertEqual(saved["rate"], fresh["rate"])
+        for actual, expected in zip(saved["frames"], fresh["frames"], strict=True):
+            with self.subTest(step=expected["step"]):
+                self.assertEqual(actual["step"], expected["step"])
+                # Allow small platform differences in the math library.
+                for field in ("loss", "grad"):
+                    self.assertAlmostEqual(actual[field], expected[field], delta=1e-10)
+                for key in ("out", "pred"):
+                    for a, b in zip(actual[key], expected[key], strict=True):
+                        self.assertAlmostEqual(a, b, delta=1e-10)
+                for row, ref in zip(actual["hidden"], expected["hidden"], strict=True):
+                    for a, b in zip(row, ref, strict=True):
+                        self.assertAlmostEqual(a, b, delta=1e-10)
+
     def test_cli_export_reproduces_training(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "run.json"
