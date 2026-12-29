@@ -1,0 +1,61 @@
+# Grad by Hand
+
+A small neural network learns XOR with a scalar reverse-mode differentiation engine. Every multiply, addition and activation records how its inputs affect its output. You can follow the entire backward pass in [engine.py](gradlab/engine.py).
+
+[Explore the training run](https://aminreza3303.github.io/grad-by-hand/) · [Read the training loop](gradlab/xor.py) · [Check the derivatives](tests/test_gradlab.py)
+
+[![XOR decision boundary and loss at update 75, with a slider to change the first weight](preview.png)](https://aminreza3303.github.io/grad-by-hand/)
+
+## Break the trained model
+
+Select **Trained** in the demo. All four corners are classified correctly. Move the first neuron's input weight all the way to the right. This adds 3 to one parameter and raises the loss by about **0.9524**. Reset the weight to restore the saved prediction.
+
+The blue and orange regions show the model’s predictions between the four training points. Many boundaries could classify the four points correctly. The shapes elsewhere reflect the network and its training history.
+
+## Start with one derivative
+
+```python
+from gradlab import Scalar
+
+x = Scalar(3)
+square = x * x
+loss = square + square
+loss.backward()
+assert loss.data == 18
+assert x.grad == 12
+```
+
+Here the same square feeds two inputs and the same x feeds both sides of a multiplication. The engine visits each node once in reverse topological order and **adds** the contribution of each use. Replacing either gradient would undercount the derivative.
+
+Each backward pass clears reachable gradients. Build a fresh expression after changing a leaf because the edges store local derivatives from the forward pass.
+
+## Reproduce the run
+
+Python 3.10+ with the standard library is enough. No framework or training data download is required.
+
+```sh
+git clone https://github.com/aminreza3303/grad-by-hand.git
+cd grad-by-hand
+python3 -m unittest discover -s tests
+python3 -m gradlab --export docs/run.json
+python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
+```
+
+Open [localhost](http://127.0.0.1:8080/). The viewer replays 201 saved states and runs the forward pass locally when you change a weight. The loss curve stays fixed for comparison. With Node.js 20+, run `node tests/parity.mjs` to check every saved prediction, the loss and the first weight’s gradient and update.
+
+## What the network learns
+
+XOR returns 1 when the two signs differ. A single straight line cannot separate the opposite corners. Four hidden tanh units transform the inputs before a sigmoid output. The model has 12 hidden parameters and 5 output parameters.
+
+| Inputs | Target | Initial prediction | After 200 updates |
+| --- | ---: | ---: | ---: |
+| (−1, −1) | 0 | 0.178 | 0.029 |
+| (−1, +1) | 1 | 0.528 | 0.959 |
+| (+1, −1) | 1 | 0.472 | 0.995 |
+| (+1, +1) | 0 | 0.822 | 0.038 |
+
+Seed 7 and full-batch gradient descent at learning rate 0.5 reduce mean binary cross-entropy from **0.828052 to 0.028817**. Training uses a stable softplus expression for the loss. The four points are the entire XOR truth table, so these numbers describe training fit only.
+
+To compare initializations, call `train(seed=8, rate=0.5, steps=200)` from `gradlab`. Compare the final loss with the default run. The unit tests check all 17 parameter derivatives against central finite differences.
+
+[MIT license](LICENSE)

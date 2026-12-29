@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="icon.svg">
+  <script type="module" src="app.mjs"></script>
+  <title>Grad by Hand · XOR training replay</title>
+</head>
+<body>
+<header><strong><img src="icon.svg" alt="">Grad by Hand</strong><a href="https://github.com/aminreza3303/grad-by-hand">Python source ↗</a></header>
+<main>
+  <h1>How does a network learn XOR?</h1>
+  <p>Opposite corners share a label. Scrub through training, then change one weight and see what breaks.</p>
+  <p role="alert" id="error" hidden></p>
+  <section id="lab" hidden>
+    <article>
+      <div class="row"><h2>Decision boundary</h2><output id="correct"></output></div>
+      <div id="plot">
+        <canvas width="380" height="380" aria-label="Predicted probability for inputs from −1.6 to 1.6 on both axes"></canvas>
+        <svg viewBox="0 0 400 400" id="labels" aria-hidden="true"></svg>
+      </div>
+      <div class="legend"><span>● Target 0</span><span>■ Target 1</span><span>Line at 0.5</span></div>
+    </article>
+    <aside>
+      <div class="row"><h2>Training loss</h2><output id="loss"></output></div>
+      <svg viewBox="0 0 460 118" id="curve" role="img" aria-label="Mean binary cross-entropy across training"></svg>
+      <div class="row"><label for="step">Update</label><output id="position"></output></div>
+      <input type="range" id="step" min="0" max="200" value="75">
+      <div class="buttons"><button id="first">Initial</button><button id="next">Step +1</button><button id="last">Trained</button></div>
+      <hr>
+      <div class="row"><label for="offset">First neuron · input weight</label><output id="weight"></output></div>
+      <input type="range" id="offset" min="-3" max="3" step="0.01" value="0">
+      <div class="row"><output id="delta"></output><button id="reset">Reset weight</button></div>
+      <p id="explain"></p>
+    </aside>
+  </section>
+  <footer>Each corner shows the predicted probability of class 1. The line separates the two predicted classes. The training curve comes from a Python run with four hidden neurons and 17 trainable parameters. Moving the weight changes the current prediction only.</footer>
+</main>
+</body>
+</html>
