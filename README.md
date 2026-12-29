@@ -12,6 +12,8 @@ Select **Trained** in the demo. All four corners are classified correctly. Move 
 
 The blue and orange regions show the model’s predictions between the four training points. Many boundaries could classify the four points correctly. The shapes elsewhere reflect the network and its training history.
 
+Use **Copy link** to share a view like [update 200 with a +3 weight change](https://aminreza3303.github.io/grad-by-hand/#step=200&offset=3). The link saves just the update and weight offset.
+
 ## Start with one derivative
 
 ```python

@@ -1,3 +1,4 @@
+import { experimentLink, readExperiment } from './share.mjs'
 import { examples, predict, evaluate } from './model.mjs'
 
 const el = id => document.getElementById(id)
@@ -50,7 +51,14 @@ function start({ frames, rate }) {
   const y = loss => 109 - 100*loss/high
   const path = frames.map((f,i) => x(i)+','+y(f.loss)).join(' ')
   el('step').max = stop
+  const feedback = el('feedback')
+  const manual = el('manual')
+  let revision = 0
+
   function render() {
+    revision++
+    feedback.textContent = ''
+    manual.hidden = true
     const index = +el('step').value
     const offset = +el('offset').value
     const frame = frames[index]
@@ -59,7 +67,7 @@ function start({ frames, rate }) {
     el('position').textContent = index+' / '+stop
     el('loss').textContent = frame.loss.toFixed(5)
     el('weight').textContent = (weight+offset).toFixed(5)
-    el('delta').textContent = 'Loss change '+signed(loss-frame.loss)
+    el('delta').textContent = 'Loss change '+signed(offset === 0 ? 0 : loss-frame.loss)
     el('explain').textContent = offset !== 0
       ? `The weight moved by ${signed(offset)}. The new loss is ${loss.toFixed(5)}. Training resumes from the saved weights when you change steps.`
       : index === stop
@@ -73,9 +81,9 @@ function start({ frames, rate }) {
     el('next').disabled = index === stop
     plot(frame,offset,pred)
   }
-  const move = i => {
+  const move = (i, offset = 0) => {
     el('step').value = i
-    el('offset').value = 0
+    el('offset').value = offset
     render()
   }
   el('step').oninput = () => move(el('step').value)
@@ -84,7 +92,29 @@ function start({ frames, rate }) {
   el('last').onclick = () => move(stop)
   el('next').onclick = () => move(+el('step').value+1)
   el('reset').onclick = () => move(el('step').value)
-  move(Math.min(75,stop))
+  el('copy').onclick = async () => {
+    const link = experimentLink(location.href, +el('step').value, +el('offset').value)
+    const request = ++revision
+    feedback.textContent = ''
+    manual.hidden = true
+    try {
+      await navigator.clipboard.writeText(link)
+      if (request === revision) feedback.textContent = 'Experiment link copied.'
+    } catch {
+      if (request !== revision) return
+      feedback.textContent = 'Copy the selected link below.'
+      manual.value = link
+      manual.hidden = false
+      manual.focus()
+      manual.select()
+    }
+  }
+  function restore() {
+    const { step, offset } = readExperiment(location.hash, stop)
+    move(step, offset)
+  }
+  window.addEventListener('hashchange', restore)
+  restore()
   el('lab').hidden = false
 }
 
