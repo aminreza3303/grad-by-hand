@@ -1,4 +1,5 @@
-import { experimentLink, readExperiment } from './share.mjs'
+import { experimentLink, readExperiment, readPrecision } from './share.mjs?v=2'
+import { checkGradient } from './gradient.mjs'
 import { examples, predict, evaluate } from './model.mjs'
 
 const el = id => document.getElementById(id)
@@ -44,6 +45,38 @@ function plot(frame, offset, pred) {
   canvas.setAttribute('aria-label', examples.map(([x,y],i) => '('+x+', '+y+') '+pred[i].toFixed(3)).join(', '))
 }
 
+function inspectGradient(frame, offset) {
+  const k = +el('h').value
+  const { analytic, numeric, error, plus, minus, terms } = checkGradient(frame, offset, 10 ** -k)
+  el('analytic').textContent = analytic.toFixed(9)
+  el('numeric').textContent = numeric.toFixed(9)
+  el('difference').textContent = error.toExponential(2)
+  el('plus').textContent = plus.toPrecision(15)
+  el('minus').textContent = minus.toPrecision(15)
+  el('precision').textContent = k < 4
+    ? 'A large step averages over a wider section of the curve. Reduce h to estimate the local slope.'
+    : k > 4
+      ? 'Subtracting nearly equal losses can amplify rounding error. Compare with h = 0.0001.'
+      : 'Subtract the lower-weight loss from the higher-weight loss and divide by 2h. Try a larger step, then the smallest one.'
+  const scale = Math.max(...terms.map(Math.abs)) || 1
+  el('terms').replaceChildren()
+  terms.forEach((value,i) => {
+    const [x,y] = examples[i]
+    const row = document.createElement('div')
+    row.className = 'term'
+    const track = document.createElement('div')
+    const bar = document.createElement('span')
+    track.setAttribute('aria-hidden', 'true')
+    bar.className = value < 0 ? 'negative' : 'positive'
+    bar.style.width = (50 * Math.abs(value) / scale) + '%'
+    track.append(bar)
+    const contribution = document.createElement('span')
+    contribution.textContent = (value > 0 ? '+' : '') + value.toPrecision(5)
+    row.append('(' + x + ', ' + y + ')', track, contribution)
+    el('terms').append(row)
+  })
+}
+
 function start({ frames, rate }) {
   const stop = frames.length-1
   const high = Math.max(...frames.map(f=>f.loss))
@@ -79,6 +112,7 @@ function start({ frames, rate }) {
       <path d="M${x(index)} 4V109" stroke="#172e41" stroke-dasharray="4 4"/>
       <circle cx="${x(index)}" cy="${y(frame.loss)}" r="5.5" fill="#172e41"/>`
     el('next').disabled = index === stop
+    inspectGradient(frame, offset)
     plot(frame,offset,pred)
   }
   const move = (i, offset = 0) => {
@@ -88,12 +122,13 @@ function start({ frames, rate }) {
   }
   el('step').oninput = () => move(el('step').value)
   el('offset').oninput = render
+  el('h').onchange = render
   el('first').onclick = () => move(0)
   el('last').onclick = () => move(stop)
   el('next').onclick = () => move(+el('step').value+1)
   el('reset').onclick = () => move(el('step').value)
   el('copy').onclick = async () => {
-    const link = experimentLink(location.href, +el('step').value, +el('offset').value)
+    const link = experimentLink(location.href, +el('step').value, +el('offset').value, +el('h').value)
     const request = ++revision
     feedback.textContent = ''
     manual.hidden = true
@@ -111,6 +146,7 @@ function start({ frames, rate }) {
   }
   function restore() {
     const { step, offset } = readExperiment(location.hash, stop)
+    el('h').value = readPrecision(location.hash)
     move(step, offset)
   }
   window.addEventListener('hashchange', restore)

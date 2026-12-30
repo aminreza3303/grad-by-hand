@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { experimentLink, readExperiment } from '../docs/share.mjs'
+import { experimentLink, readExperiment, readPrecision } from '../docs/share.mjs'
 
 const page = 'https://example.org/grad-by-hand/'
 
@@ -32,5 +32,16 @@ test('rejects invalid or ambiguous fields independently', () => {
   }
   for (const offset of ['-3.01', '3.01', '0.001', '1e-1', 'NaN', '1&offset=2', '%ZZ']) {
     assert.deepEqual(readExperiment('#step=0&offset=' + offset, 200), { step: 0, offset: 0 })
+  }
+})
+
+test('the gradient check shares only supported step sizes and accepts old links', () => {
+  for (const k of [0, 2, 4, 8, 12]) {
+    const link = new URL(experimentLink(page, 200, 3, k))
+    assert.equal(readPrecision(link.hash), k)
+    assert.deepEqual(readExperiment(link.hash, 200), { step: 200, offset: 3 })
+  }
+  for (const hash of ['', '#step=0', '#k=-1', '#k=8&k=2', '#k=00', '#k=1e2']) {
+    assert.equal(readPrecision(hash), 4)
   }
 })

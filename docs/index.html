@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <link rel="icon" href="icon.svg">
-  <script type="module" src="app.mjs"></script>
+  <script type="module" src="app.mjs?v=2"></script>
   <title>Grad by Hand · XOR training replay</title>
 </head>
 <body>
@@ -40,6 +40,39 @@
       </div>
       <input id="manual" type="text" aria-label="Experiment link" readonly hidden>
     </aside>
+    <section id="check" aria-labelledby="check-title">
+      <div class="row heading">
+        <h2 id="check-title">Check the gradient</h2>
+        <label for="h">Step size <i>h</i>
+          <select id="h">
+            <option value="0">1</option>
+            <option value="2">0.01</option>
+            <option value="4" selected>0.0001</option>
+            <option value="8">10⁻⁸</option>
+            <option value="12">10⁻¹²</option>
+          </select>
+        </label>
+      </div>
+      <p>Move the current weight by <i>h</i> in each direction. Compare the slope between those two losses with the chain rule.</p>
+      <div class="metrics" role="status">
+        <div>Chain rule<output id="analytic"></output></div>
+        <div>Central difference<output id="numeric"></output></div>
+        <div>Absolute error<output id="difference"></output></div>
+      </div>
+      <div id="parts">
+        <div>
+          <h3>Which corners pull hardest?</h3>
+          <div id="terms"></div>
+          <p>Each row contributes a quarter of its own derivative to the mean. Add the four signed values to get the gradient.</p>
+        </div>
+        <div>
+          <h3>Two forward passes</h3>
+          <div class="row"><span>Loss at w − h</span><output id="minus"></output></div>
+          <div class="row"><span>Loss at w + h</span><output id="plus"></output></div>
+          <p id="precision"></p>
+        </div>
+      </div>
+    </section>
   </section>
   <footer>Each corner shows the predicted probability of class 1. The line separates the two predicted classes. The training curve comes from a Python run with four hidden neurons and 17 trainable parameters. Moving the weight changes the current prediction only.</footer>
 </main>

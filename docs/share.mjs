@@ -12,10 +12,17 @@ export function readExperiment(hash, lastStep) {
   }
 }
 
-export function experimentLink(href, step, offset) {
+// The select stores k in h = 10^(-k). Existing links use k = 4.
+export function readPrecision(hash) {
+  const values = new URLSearchParams(hash.replace(/^#/, '')).getAll('k')
+  return values.length === 1 && /^(0|2|4|8|12)$/.test(values[0]) ? Number(values[0]) : 4
+}
+
+export function experimentLink(href, step, offset, k = 4) {
   // Start with just the public page address. Discard tracking and sign-in data.
   const { origin, pathname } = new URL(href)
   const params = new URLSearchParams({ step: String(step) })
   if (offset !== 0) params.set('offset', String(offset))
+  if (k !== 4) params.set('k', String(k))
   return origin + pathname + '#' + params
 }

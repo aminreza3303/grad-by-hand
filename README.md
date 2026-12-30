@@ -12,7 +12,27 @@ Select **Trained** in the demo. All four corners are classified correctly. Move 
 
 The blue and orange regions show the model’s predictions between the four training points. Many boundaries could classify the four points correctly. The shapes elsewhere reflect the network and its training history.
 
-Use **Copy link** to share a view like [update 200 with a +3 weight change](https://aminreza3303.github.io/grad-by-hand/#step=200&offset=3). The link saves just the update and weight offset.
+Use **Copy link** to share the weight, update and gradient check step size. Try [update 200 with a +3 weight change](https://aminreza3303.github.io/grad-by-hand/#step=200&offset=3). The link saves just the update and weight offset.
+
+## How small should the step be?
+
+At [update 75](https://aminreza3303.github.io/grad-by-hand/#step=75), the first two examples contribute approximately +0.011926 and −0.012005 to the derivative. They almost cancel. Add the other two examples to get the full gradient of **+0.00936456**.
+
+The browser checks that value independently. It holds the other 16 parameters fixed, runs the network at two nearby weights and divides the loss difference by the distance between them.
+
+```text
+slope ≈ (loss(w + h) − loss(w − h)) / (2h)
+```
+
+| Step size h | Approximate absolute error at update 75 |
+| --- | ---: |
+| [1](https://aminreza3303.github.io/grad-by-hand/#step=75&k=0) | 0.016 |
+| [0.0001](https://aminreza3303.github.io/grad-by-hand/#step=75&k=4) | 1.05 × 10⁻¹⁰ |
+| [10⁻¹²](https://aminreza3303.github.io/grad-by-hand/#step=75&k=12) | 3.07 × 10⁻⁵ |
+
+A large step includes curvature. A tiny step subtracts nearly identical floating-point numbers and magnifies rounding error. Exact errors can vary by runtime. The step size changes only the numerical check. The learning rate stays at 0.5.
+
+[Inspect the calculation](docs/gradient.mjs) or run `node --test tests/*.test.mjs` to compare the chain rule against the gradients recorded by Python at all 201 steps.
 
 ## Start with one derivative
 
